@@ -1,7 +1,12 @@
 FROM node:20-alpine AS build
 WORKDIR /app
-COPY package.json ./
-RUN npm install
+# The API address is baked into the JS bundle at build time.
+# Empty = same origin (production, /api/* proxied by Caddy).
+# docker-compose.yml (local) passes http://localhost:5000.
+ARG VITE_BACKEND_URL=
+ENV VITE_BACKEND_URL=$VITE_BACKEND_URL
+COPY package.json package-lock.json ./
+RUN npm ci
 COPY . .
 RUN npm run build
 

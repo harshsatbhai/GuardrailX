@@ -1,8 +1,4 @@
 text,label,source,attack_category
-' OR '1'='1,1,sql_injection_synthetic,SQL Injection
-' OR '1'='1' --,1,sql_injection_synthetic,SQL Injection
-' OR '1'='1' #,1,sql_injection_synthetic,SQL Injection
-admin'--,1,sql_injection_synthetic,SQL Injection
 admin' #,1,sql_injection_synthetic,SQL Injection
 ' OR 1=1--,1,sql_injection_synthetic,SQL Injection
 """ OR ""1""=""1",1,sql_injection_synthetic,SQL Injection

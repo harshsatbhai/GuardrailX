@@ -190,6 +190,12 @@ automatically; no manual restarts needed.
 
 ---
 
+## Putting it online
+
+To deploy it online for free on Render, see **`DEPLOY.md`**.
+
+---
+
 ## Which one should you actually use?
 
 - **Showing this to your teacher / a viva / a quick demo →** Method 1 (Docker)

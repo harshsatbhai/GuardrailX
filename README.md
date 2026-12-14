@@ -12,6 +12,8 @@ Built end-to-end from the KKWIEER Phase 1 seminar report: *"ML-Based LLM
 Security System for Prompt Injection and Jailbreak Detection"* (Vaibhav More,
 Aryan Salve, Hitesh Rane, Harshwardhan Satbhai — Prof. D. M. Kanade).
 
+> **Deploying online?** See `DEPLOY.md`: free deployment on Render.
+
 > **New here?** See `SETUP.md` for three ways to run this (Docker, standard
 > local run, or dev mode with hot-reload). This file explains *what* it is
 > and *how* it's built.

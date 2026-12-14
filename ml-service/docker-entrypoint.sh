@@ -16,5 +16,7 @@ if [ ! -f "models/attack_type_model.pkl" ]; then
   python train_attack_type_model.py
 fi
 
-echo "[entrypoint] Starting FastAPI ML service on port 8000..."
-exec uvicorn main:app --host 0.0.0.0 --port 8000
+# Render (and most hosts) tell the app which port to use via $PORT.
+PORT="${PORT:-8000}"
+echo "[entrypoint] Starting FastAPI ML service on port $PORT..."
+exec uvicorn main:app --host 0.0.0.0 --port "$PORT"

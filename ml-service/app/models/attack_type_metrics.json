@@ -9,8 +9,8 @@
     "Role Manipulation",
     "SQL Injection"
   ],
-  "accuracy": 0.9402,
-  "f1_macro": 0.6991,
-  "train_rows": 15574,
-  "test_rows": 3894
+  "accuracy": 0.9399,
+  "f1_macro": 0.6907,
+  "train_rows": 15571,
+  "test_rows": 3893
 }

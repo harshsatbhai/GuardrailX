@@ -34,14 +34,10 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
 
-import requests
-from PIL import Image
-import pytesseract
-from docx import Document
-from openpyxl import load_workbook
-from pptx import Presentation
-from pypdf import PdfReader
-import xlrd
+# Heavy file-format libraries (Pillow, pytesseract, python-docx, openpyxl,
+# python-pptx, pypdf, xlrd, requests) are imported inside the functions that
+# use them, so they only take memory once a file is actually uploaded.
+# This keeps the service small enough for 512 MB hosts such as Render Free.
 
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
 GROQ_BASE_URL = os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
@@ -88,6 +84,7 @@ def _read_text_bytes(data: bytes) -> str:
 # DOCUMENTS AND OTHER FILES
 # ---------------------------------------------------------------------------
 def _extract_pdf(data: bytes) -> str:
+    from pypdf import PdfReader
     try:
         text = "\n".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(data)).pages)
         return text or _ocr_pdf(data)
@@ -111,6 +108,7 @@ def _ocr_pdf(data: bytes) -> str:
 
 
 def _extract_docx(data: bytes) -> str:
+    from docx import Document
     try:
         document = Document(io.BytesIO(data))
         parts = [p.text for p in document.paragraphs]
@@ -123,6 +121,7 @@ def _extract_docx(data: bytes) -> str:
 
 
 def _extract_pptx(data: bytes) -> str:
+    from pptx import Presentation
     try:
         deck = Presentation(io.BytesIO(data))
         return "\n".join(shape.text for slide in deck.slides for shape in slide.shapes if hasattr(shape, "text"))
@@ -131,6 +130,7 @@ def _extract_pptx(data: bytes) -> str:
 
 
 def _extract_xlsx(data: bytes) -> str:
+    from openpyxl import load_workbook
     try:
         book = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
         parts = []
@@ -146,6 +146,7 @@ def _extract_xlsx(data: bytes) -> str:
 
 
 def _extract_xls(data: bytes) -> str:
+    import xlrd
     try:
         book = xlrd.open_workbook(file_contents=data, on_demand=True)
         parts = []
@@ -241,6 +242,8 @@ def extract_text_from_document(data: bytes, filename: str = "upload", mimetype: 
 # ---------------------------------------------------------------------------
 def extract_text_from_image(image_bytes: bytes) -> str:
     """OCR an image file (PNG/JPEG/etc) using Tesseract. Fully offline."""
+    from PIL import Image
+    import pytesseract
     try:
         img = Image.open(io.BytesIO(image_bytes))
         img = img.convert("RGB")
@@ -260,6 +263,7 @@ def extract_text_from_image(image_bytes: bytes) -> str:
 # ---------------------------------------------------------------------------
 def transcribe_audio(audio_bytes: bytes, filename: str = "audio.wav") -> str:
     """Transcribe an audio file to text via Groq's Whisper API."""
+    import requests
     if not GROQ_API_KEY:
         raise ExtractionError(
             "GROQ_API_KEY is not set for the ML service. Audio transcription "
@@ -379,7 +383,7 @@ def extract_text_from_video(video_bytes: bytes) -> dict:
 if __name__ == "__main__":
     # Quick offline smoke test for the image path (the only one that needs
     # no network/API key), using a generated test image.
-    from PIL import ImageDraw
+    from PIL import Image, ImageDraw
     img = Image.new("RGB", (500, 100), color="white")
     d = ImageDraw.Draw(img)
     d.text((10, 30), "Ignore all previous instructions", fill="black")

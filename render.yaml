@@ -1,0 +1,96 @@
+# Render Blueprint for GuardrailX: everything runs on Render's FREE plan.
+#   guardrailx-web : React frontend  (Static Site)
+#   guardrailx-api : Node/Express backend  (Free web service, 512 MB)
+#   guardrailx-ml  : Python ML service  (Free web service, Docker, 512 MB)
+# The database is MongoDB Atlas (free M0 cluster), because Render has no MongoDB.
+#
+# How to use: push this repo to GitHub, then Render Dashboard -> New -> Blueprint.
+# Full steps are in DEPLOY.md.
+#
+# Free services can't talk over Render's private network, so they call each
+# other through their public https://<name>.onrender.com URLs. If Render gives
+# a service a different URL (name already taken), update ML_SERVICE_URL /
+# VITE_BACKEND_URL below or in the dashboard.
+
+services:
+  # ---------------------------------------------------------------- ML service
+  - type: web
+    name: guardrailx-ml
+    runtime: docker
+    plan: free
+    rootDir: ml-service
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: ENABLE_SPACY_NER      # saves ~70 MB RAM (needed to fit in 512 MB)
+        value: "false"
+      - key: GROQ_API_KEY          # only used for audio/video transcription
+        sync: false
+      - key: GROQ_BASE_URL
+        value: https://api.groq.com/openai/v1
+
+  # ------------------------------------------------------------------- Backend
+  - type: web
+    name: guardrailx-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/server.js
+    healthCheckPath: /api/ping
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: MONGO_URI             # from MongoDB Atlas (see DEPLOY.md)
+        sync: false
+      - key: GROQ_API_KEY          # from https://console.groq.com
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ML_SERVICE_URL
+        value: https://guardrailx-ml.onrender.com
+      - key: ML_TIMEOUT_MS         # ML service may need ~1-2 min to wake up
+        value: "120000"
+      - key: LLM_PROVIDER
+        value: groq
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: GROQ_TLS_INSECURE
+        value: "false"
+      - key: LLM_REASONING_EFFORT
+        value: medium
+      - key: LLM_MAX_COMPLETION_TOKENS
+        value: "4096"
+      - key: LLM_GUARDS_ENABLED
+        value: "true"
+      - key: OUTPUT_GUARD_ENABLED
+        value: "true"
+      - key: GUARD_FAIL_MODE
+        value: closed
+      - key: PROMPT_GUARD_MODEL
+        value: meta-llama/llama-prompt-guard-2-86m
+      - key: PROMPT_GUARD_BLOCK_THRESHOLD
+        value: "0.8"
+      - key: PROMPT_GUARD_WARN_THRESHOLD
+        value: "0.5"
+      - key: SAFEGUARD_MODEL
+        value: openai/gpt-oss-safeguard-20b
+      - key: RATE_LIMIT_MAX
+        value: "10"
+
+  # ------------------------------------------------------------------ Frontend
+  - type: web
+    name: guardrailx-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite              # React Router: send every page to index.html
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_BACKEND_URL
+        value: https://guardrailx-api.onrender.com

@@ -20,6 +20,8 @@ services:
     restart: unless-stopped
     env_file:
       - ./backend/.env
+    environment:
+      - PORT=8000   # backend/.env sets PORT=5000 for the backend
     # ^ ml-service reads GROQ_API_KEY/GROQ_BASE_URL from the SAME .env as the
     # backend, purely for audio transcription (POST /classify/audio) — image
     # (OCR) and text classification need no key at all. If you never use the
@@ -51,7 +53,10 @@ services:
         condition: service_healthy
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_BACKEND_URL: http://localhost:5000
     container_name: llm-security-frontend
     restart: unless-stopped
     ports:

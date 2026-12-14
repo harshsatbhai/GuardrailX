@@ -12,7 +12,7 @@ Run directly:
 """
 
 from contextlib import asynccontextmanager
-from typing import List
+from typing import List, Optional
 
 import traceback
 
@@ -69,17 +69,17 @@ app.add_middleware(
 
 class PromptRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=2000)
-    domain: str = Field(None, description="Optional deployment domain, e.g. 'finance'")
+    domain: Optional[str] = Field(None, description="Optional deployment domain, e.g. 'finance'")
 
 
 class BatchRequest(BaseModel):
     texts: List[str] = Field(..., min_items=1, max_items=100)
-    domain: str = Field(None, description="Optional deployment domain, e.g. 'finance'")
+    domain: Optional[str] = Field(None, description="Optional deployment domain, e.g. 'finance'")
 
 
 class FilterRequest(BaseModel):
     text: str
-    domain: str = Field(None, description="Optional deployment domain, e.g. 'finance'")
+    domain: Optional[str] = Field(None, description="Optional deployment domain, e.g. 'finance'")
 
 
 # ---------------------------------------------------------------------------

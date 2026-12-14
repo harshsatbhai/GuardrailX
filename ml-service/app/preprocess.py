@@ -8,10 +8,56 @@ methodology (Section 3.1.2).
 
 import re
 
+import gzip
+import json
+import os
+
+
+class _NounLemmatizer:
+    """
+    Low-memory drop-in for nltk's WordNetLemmatizer().lemmatize(word) (pos="n").
+
+    The real one loads the whole WordNet database (~175 MB of RAM) just to
+    lemmatize nouns. This reproduces WordNet's noun _morphy() exactly — same
+    exception list, same suffix rules, same "shortest lemma wins" choice —
+    using a precomputed list of WordNet noun lemmas (~5 MB of RAM).
+    Tables are generated from WordNet 3.0 (see data/lemma/).
+    """
+
+    _SUBS = [("s", ""), ("ses", "s"), ("ves", "f"), ("xes", "x"), ("zes", "z"),
+             ("ches", "ch"), ("shes", "sh"), ("men", "man"), ("ies", "y")]
+
+    def __init__(self, folder):
+        with gzip.open(os.path.join(folder, "wordnet_noun_lemmas.txt.gz"), "rt") as f:
+            self._lemmas = frozenset(f.read().split("\n"))
+        with gzip.open(os.path.join(folder, "wordnet_noun_exceptions.json.gz"), "rt") as f:
+            self._exc = json.load(f)
+        self._cache = {}
+
+    def lemmatize(self, word):
+        hit = self._cache.get(word)
+        if hit is not None:
+            return hit
+        if word in self._exc:
+            forms = self._exc[word]
+        else:
+            forms = [word[: -len(old)] + new for old, new in self._SUBS if word.endswith(old)]
+        found, seen = [], set()
+        for form in [word] + forms:
+            if form in self._lemmas and form not in seen:
+                found.append(form)
+                seen.add(form)
+        out = min(found, key=len) if found else word
+        if len(self._cache) < 50000:
+            self._cache[word] = out
+        return out
+
+
+_LEMMA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "lemma")
+
 try:
     import nltk
     from nltk.corpus import stopwords
-    from nltk.stem import WordNetLemmatizer
     from nltk.tokenize import word_tokenize
 
     # Make sure required corpora/tokenizers are present; download quietly if missing.
@@ -20,10 +66,8 @@ try:
     # LookupError on every import, triggering unnecessary re-download attempts.
     _NLTK_PKG_PATHS = {
         "stopwords": "corpora/stopwords",
-        "wordnet":   "corpora/wordnet",
         "punkt":     "tokenizers/punkt",
         "punkt_tab": "tokenizers/punkt_tab",
-        "omw-1.4":   "corpora/omw-1.4",
     }
     for pkg, find_path in _NLTK_PKG_PATHS.items():
         try:
@@ -34,7 +78,7 @@ try:
             except Exception:
                 pass
 
-    _lemmatizer = WordNetLemmatizer()
+    _lemmatizer = _NounLemmatizer(_LEMMA_DIR)
     _stop_words = set(stopwords.words("english"))
     _NLTK_READY = True
 except Exception:

@@ -8,7 +8,7 @@ const mongoose = require("mongoose");
 const connectDB = require("./config/db");
 const { optionalAuth } = require("./middleware/auth");
 const { fixedWindowLimiter, banGuard } = require("./middleware/rateLimiter");
-const { checkHealth } = require("./services/mlService");
+const { checkHealth, wakeMlService } = require("./services/mlService");
 const { llmStatus } = require("./services/llmService");
 const { guardStatus } = require("./services/guardService");
 
@@ -41,6 +41,16 @@ app.use(optionalAuth);
 
 connectDB();
 
+// Cheap liveness check for the hosting platform (doesn't touch ML or MongoDB).
+app.get("/api/ping", (req, res) => res.json({ status: "ok" }));
+
+// Tiny endpoint the frontend calls on page load to wake this service (and,
+// through it, the ML service) on hosts that sleep when idle, like Render Free.
+app.get("/api/wake", (req, res) => {
+  wakeMlService();
+  res.json({ status: "awake" });
+});
+
 app.get("/api/health", async (req, res) => {
   const mlHealth = await checkHealth();
   const mongoStates = ["disconnected", "connected", "connecting", "disconnecting"];
@@ -70,4 +80,5 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
   console.log(`[server] LLM Security backend listening on port ${PORT}`);
+  wakeMlService();
 });

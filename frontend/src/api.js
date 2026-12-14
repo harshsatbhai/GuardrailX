@@ -1,8 +1,14 @@
 import axios from "axios";
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
+// Empty string = same origin (production behind Caddy/Nginx, where /api/* is
+// proxied to the backend). Unset = local development on port 5000.
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:5000";
 
 const api = axios.create({ baseURL: BACKEND_URL });
+
+export function wakeServices() {
+  api.get("/api/wake", { timeout: 120000 }).catch(() => {});
+}
 
 export function attachToken(token) {
   if (token) {

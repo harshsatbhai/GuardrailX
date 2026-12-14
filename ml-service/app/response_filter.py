@@ -19,6 +19,7 @@ before redacting, which is the standard way to tell "a 16-digit card
 number" apart from "a 16-digit number that happens to appear in text."
 """
 
+import os
 import re
 
 _REGEX_RULES = [
@@ -126,8 +127,16 @@ def _redact_ibans(text):
     return filtered, count
 
 
+# spaCy NER (person/org names, finance domain only) costs ~70 MB of RAM.
+# Set ENABLE_SPACY_NER=false on small hosts (e.g. Render Free, 512 MB);
+# regex redaction (emails, cards, keys, IBANs, SSNs, phones...) still runs.
+_SPACY_ENABLED = os.environ.get("ENABLE_SPACY_NER", "true").strip().lower() not in ("0", "false", "no")
+
+
 def _load_spacy():
     global _nlp
+    if _nlp is None and not _SPACY_ENABLED:
+        _nlp = False
     if _nlp is None:
         try:
             import spacy
